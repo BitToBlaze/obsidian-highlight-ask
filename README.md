@@ -13,7 +13,7 @@ Try the [pour-over tasting notes](examples/en/Pour-over%20tasting%20notes.md). D
 | What you want to do | Download | Requirements |
 |---|---|---|
 | Review highlights, annotate passages, and manage Q&A cards | [Highlight Ask plugin files](https://github.com/BitToBlaze/obsidian-highlight-ask/releases/latest) | Obsidian desktop 1.14.4 or later |
-| Scan a note in Codex, suggest questions, and save answers | [obsidian-ask skill 0.1.1 (ZIP)](https://github.com/BitToBlaze/obsidian-highlight-ask/releases/download/0.1.1/obsidian-ask-0.1.1.zip) | Codex and Node.js (22 or later recommended) |
+| Scan a note in Codex, suggest questions, and save answers | [obsidian-ask skill 0.1.2 (ZIP)](https://github.com/BitToBlaze/obsidian-highlight-ask/releases/download/skill-0.1.2/obsidian-ask-0.1.2.zip) | Codex and Node.js (22 or later recommended) |
 
 You can use the plugin and the skill independently. With both installed, the sidebar shows answers saved by the skill. Links from Codex to source cards require the plugin to be enabled in the relevant vault.
 
