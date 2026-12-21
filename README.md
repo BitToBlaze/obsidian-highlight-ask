@@ -1,109 +1,130 @@
-# Highlight Ask · 高亮问答
+# Highlight Ask
 
-简体中文 · [English](README.en.md)
+[简体中文](README.zh-CN.md) · English
 
-Highlight Ask 使用 Obsidian 原生彩色高亮，把问题、答案和个人批注整理成边栏卡片。点击正文高亮，右侧边栏就会定位到对应卡片。无需安装其他高亮插件。
+Highlight Ask uses Obsidian’s built-in highlight colors to organize questions, answers, and personal annotations into sidebar cards. Click a highlight in your note to find its card. No other highlighting plugin is required.
 
-![手冲咖啡对照笔记，正文中的蓝色、黄色和紫色高亮分别对应右侧的已回答问题、批注和待答疑问题](docs/images/zh/overview.png)
+![Pour-over tasting notes with a blue answered question, two yellow annotations and a purple pending question in the sidebar](docs/images/en/overview.png)
 
-想亲自试试？下载[手冲咖啡对照笔记](examples/zh/手冲咖啡对照笔记.md)的原始 Markdown 文件，放进已启用插件的笔记库。示例包含两张问答卡和两张独立批注卡。
+Try the [pour-over tasting notes](examples/en/Pour-over%20tasting%20notes.md). Download the raw Markdown file and place it in a vault with Highlight Ask enabled. It contains two Q&A cards and two independent annotations.
 
-## 选择安装内容
+## Installation
 
-| 你想做什么 | 安装包 | 运行环境 |
+| What you want to do | Download | Requirements |
 |---|---|---|
-| 在边栏查看高亮、写批注、管理问答 | `highlight-ask-0.1.1-desktop.zip` | Obsidian 桌面版 1.14.4 或更高版本 |
-| 在 Codex 中扫描笔记、拟定问题、写回答案 | `obsidian-ask-0.1.1.zip` | Codex 和 Node.js，建议使用 Node.js 22 或更新版本 |
+| Review highlights, annotate passages, and manage Q&A cards | [Highlight Ask plugin files](https://github.com/BitToBlaze/obsidian-highlight-ask/releases/latest) | Obsidian desktop 1.14.4 or later |
+| Scan a note in Codex, suggest questions, and save answers | [obsidian-ask skill 0.1.1 (ZIP)](https://github.com/BitToBlaze/obsidian-highlight-ask/releases/download/0.1.1/obsidian-ask-0.1.1.zip) | Codex and Node.js (22 or later recommended) |
 
-两个安装包可以单独使用。一起使用时，Skill 写入的问答可以在插件边栏查看。要通过「定位原文」链接跳回卡片，需要在对应笔记库启用插件。
+You can use the plugin and the skill independently. With both installed, the sidebar shows answers saved by the skill. Links from Codex to source cards require the plugin to be enabled in the relevant vault.
 
-### 安装 Highlight Ask 插件
+### Install the Highlight Ask plugin
 
-1. 解压桌面版压缩包，把 `main.js`、`manifest.json` 和 `styles.css` 直接放入笔记库下的 `.obsidian/plugins/highlight-ask/` 目录。
-2. 在 Obsidian 的「设置 → 第三方插件」中刷新列表，启用 **Highlight Ask**。如果使用过旧版 `obsidian-highlight-qa`，请先停用旧版，避免重复加载。
+1. Under **Assets** on the plugin release page, download `main.js`, `manifest.json`, and `styles.css`. Put all three files directly in `.obsidian/plugins/highlight-ask/` in your vault.
+2. In Obsidian, open **Settings → Community plugins**, refresh the list, and enable **Highlight Ask**. If you used `obsidian-highlight-qa`, disable that version first to avoid loading both plugins.
 
-### 安装 obsidian-ask Skill
+### Install the obsidian-ask skill
 
-1. 解压 Skill 压缩包，把其中的 `obsidian-ask` 文件夹放到用户主目录的 `.agents/skills/` 下。确认文件路径为 `~/.agents/skills/obsidian-ask/SKILL.md`，并保留同目录的 `highlight-qa.cjs` 和 `agents/`。如果已经安装过同名 Skill，请更新原目录，避免重复安装。
-2. 在 Codex 中打开包含笔记的工作区，输入 `$obsidian-ask 请扫描「阅读笔记.md」，先列出待答疑内容。`，把文件名换成你的笔记。若找不到 Skill，可重启 Codex。详见 [Codex 技能安装目录](https://developers.openai.com/codex/skills/)。
+1. Extract the `obsidian-ask` folder into `~/.agents/skills/`. Check that `~/.agents/skills/obsidian-ask/SKILL.md` sits alongside `highlight-qa.cjs` and the `agents/` folder. If you have a previous installation, update it in place.
+2. Open the workspace containing your note in Codex. Try `$obsidian-ask Scan "Reading notes.md" and list pending questions first.` Replace the filename with yours. If the skill is missing, restart Codex and check the [Codex skill directories](https://developers.openai.com/codex/skills/).
 
-## 用原生高亮提问和批注
+## Usage
 
-**首次使用前请留意**，边栏打开时，插件会在当前笔记中为尚未登记的紫色、蓝色和黄色高亮自动添加编号和记录。即使只打开已有笔记，也可能写入并同步这些 Markdown 注释。停用或卸载插件后，注释仍保留在笔记中。可以先用示例副本体验。
+**Before you start**, opening a note with the sidebar visible can change the file. The plugin automatically adds card numbers and records for new purple, blue, and yellow highlights. These Markdown comments sync with your note and remain after you disable or uninstall the plugin. Try a copy of the sample note first.
 
-1. 在命令面板运行「打开高亮问答」。
-2. 选中笔记里想提问的一句话，在 Obsidian 的格式菜单中选择**紫色高亮**。你可以在右侧卡片中填写问题和答案，也可以将问题留空，稍后在 Codex 中调用 `obsidian-ask`，让它推荐问题供你确认。
-3. 要记下自己的想法，选中另一段文字，在同一个菜单中选择**黄色高亮**，然后在批注卡片中填写内容。
-4. 想继续追问时，先退出卡片编辑状态，再选中卡片中的文字，右键选择「追问」。
+1. In the command palette, run **Open Highlight Ask**.
+2. Select a passage in your note and choose **purple** from the highlight colors in Obsidian’s formatting menu. Enter your question and answer on the sidebar card, or leave them blank and ask `obsidian-ask` in Codex to suggest a question later.
+3. To record a personal thought, select another passage and choose **yellow** from the same menu. Write your note on the annotation card.
+4. To ask a follow-up, finish editing, select text on a card, right-click, and choose **Follow-up**.
 
-紫色用于标记待答疑的问题。`obsidian-ask` 成功写回答案后会把高亮改为蓝色。在边栏手动保存答案会保留原来的颜色。如果选中已有的紫色或蓝色高亮，再从菜单中选择黄色，插件会追加一条批注，保留原有问答和高亮颜色。
+Use purple for pending questions. When `obsidian-ask` saves an answer, it turns the highlight blue. Saving an answer manually in the sidebar keeps the existing color. Choosing yellow on an existing purple or blue highlight adds an annotation and preserves the original Q&A and its color.
 
-**黄色高亮和普通高亮在默认主题下看起来很像。** 记批注时请明确选择黄色。普通高亮（`==文字==`）不会生成卡片。
+**Yellow and plain highlights can look alike in the default theme.** Choose yellow explicitly to create an annotation. A plain highlight (`==text==`) creates no card.
 
-### 从提问到追问
+### From a highlight to a follow-up
 
-动图从一份没有高亮的笔记开始。把「只改变研磨粗细」标成紫色，在边栏写下问题。答案写回后，选中答案里的「注水节奏」，右键选择「追问」。下载的示例笔记已包含第一条答案，可以直接从选词追问开始。
+The demo starts with an unmarked note. Highlight “change only the grind size” in purple and enter a question in the sidebar. Once the answer appears, select “pour timing” in the answer, right-click, and choose **Follow-up**. The downloadable example already includes the first answer, so you can start with the follow-up.
 
-![在 Obsidian 中标记紫色高亮、填写问题、查看答案，并选词追问](docs/images/zh/walkthrough.gif)
+![Selecting a passage, asking a question, reviewing the answer and quoting it in a follow-up in Obsidian](docs/images/en/walkthrough.gif)
 
-动图只展示 Obsidian 窗口。两次回答都通过 `obsidian-ask` 的写回工具填入预先准备的示例内容。实际使用时，需要你在 Codex 中主动调用 Skill。
+The animation shows only the Obsidian window. Both sample answers were written in advance and saved using the `obsidian-ask` tool. To get answers to your own questions, invoke the skill in Codex.
 
-### 搜索和筛选
+### Search and filter
 
-在边栏搜索「研磨」，可以同时找到原文、问题、答案或批注中含有这个词的卡片。清空搜索后，选择「批注」就能单独查看自己的记录。
+Search for “grind” to find matching highlights, questions, answers and annotations. Clear the search and choose **Annotation** to see only your own notes.
 
 <details>
-<summary>查看「研磨」的搜索结果</summary>
+<summary>See the results for “grind”</summary>
 
-![搜索研磨，显示一张问答卡和两张批注卡](docs/images/zh/search.png)
+![Search results for grind with one Q&A card and two annotations](docs/images/en/search.png)
 
 </details>
 
 <details>
-<summary>只看两条独立批注</summary>
+<summary>Show only the two annotations</summary>
 
-![批注筛选下的两条个人记录，正文中的问答高亮保持原样](docs/images/zh/annotations.png)
+![The Annotation filter displays two personal notes while all highlights remain visible in the document](docs/images/en/annotations.png)
 
 </details>
 
-## 界面与回答语言
+## Interface and answer languages
 
-插件跟随 Obsidian 的界面语言。简体中文和繁体中文各自显示对应的中文文案，其他语言显示英文。切换语言后，`Q3·原文` 会显示为 `Q3·Highlight` 或对应的中文标签，原文、编号、批注和已有问答保持原样。
+The plugin follows Obsidian’s language setting. It uses Simplified or Traditional Chinese for the corresponding Chinese settings and English for other languages. Switching from Chinese to English changes labels such as `Q3·原文` to `Q3·Highlight`. Card numbers, original passages, annotations, questions, and saved answers stay intact.
 
-`obsidian-ask` 优先按你指定的语言回答，未指定时跟随你在 Codex 中使用的语言。即使 Obsidian 使用英文界面，你也可以输入 `$obsidian-ask 请用中文回答「阅读笔记.md」里已经写好的问题。`
+The skill follows your language preference in the prompt or, by default, the language you use in your Codex conversation. For example, try `$obsidian-ask Answer the questions I wrote in "Reading notes.md" in English.` This works independently of Obsidian’s interface language.
 
-## 笔记与数据
+## Your notes and data
 
-插件把问答和批注保存在原笔记的 `%%hqa:…%%` 注释中。注释内容未经加密，分享 Markdown 文件时也会一起分享。
+Questions, answers, and annotations are stored in `%%hqa:…%%` comments in the original Markdown file. These comments are unencrypted and travel with the file when you share it.
 
-在编辑器中取消正文高亮，会保留原文，并删除该处关联的问答、追问和批注。误操作时可立即撤销。若高亮被换行拆开或标记不完整，卡片可能暂时消失。插件会保留已有记录，恢复单行高亮格式后可重新查看。不要手动删除记录注释。
+Removing a highlight in the editor keeps the passage and deletes its associated Q&A, follow-ups, and annotations. You can undo that edit to recover the cards. Splitting a highlight across lines or leaving its markup incomplete may temporarily hide the card. The plugin keeps its record. Restore the single-line highlight to see it again. Leave the record comments intact.
 
-### 保存笔记时的文件访问
+### File access when saving notes
 
-为避免插件和配套工具同时写入同一篇笔记，两者在保存时都会在笔记文件实际所在的目录中临时创建一个锁目录（`.highlight-qa-….lock`）。如果符号链接指向笔记库外的文件，锁目录也可能位于库外。配套工具写回时还会在目标文件所在的目录中创建临时文件。
+To prevent simultaneous writes to the same note, the plugin and companion tool each create a temporary lock directory (`.highlight-qa-….lock`) next to the actual note file when saving. If a symbolic link points to a file outside the vault, the lock directory may also be outside the vault. The companion tool also creates a temporary file next to the target file when writing changes.
 
-### 网络访问与可选的 AI 服务
+### Network access and optional AI services
 
-Highlight Ask 的本地功能无需额外账号或付费，插件也不会自动调用 AI 服务。查看或搜索答案时，插件会使用 Obsidian 渲染 Markdown。如果答案中嵌入了远程图片等资源，Obsidian 可能向答案中指定的网站请求这些资源。即使卡片已收起，搜索时也可能触发请求。
+Highlight Ask’s local features require no additional account or payment. The plugin does not call AI services automatically. When you view or search answers, the plugin uses Obsidian to render Markdown. If an answer embeds resources such as remote images, Obsidian may request them from the sites specified in the answer. A search can trigger these requests even when the card is collapsed.
 
-只有你主动调用 `obsidian-ask` 时，Codex 才会通过这个 Skill 读取指定笔记并在答疑时写回。账号要求、网络使用和费用取决于你的 Codex 配置和所用的模型服务。
+The `obsidian-ask` skill runs only when you invoke it. Codex then reads the specified note and writes questions and answers back to it as you work. Account requirements, network use, and costs depend on your Codex configuration and model provider.
 
-扫描结果可能包含高亮上下文、已有问答、个人批注以及定位链接中的本机绝对路径。批注不会单独生成问题，但内容可能随对话交给所用的模型服务处理。请在调用前检查敏感内容，分享对话或定位链接前检查本机路径。
+Scan results can include surrounding text, existing Q&A, personal annotations, and links containing absolute file paths. Annotations do not generate questions on their own, but their contents may reach your model provider as part of the conversation. Check sensitive content before invoking the skill and review file paths before sharing chats or links.
 
-## 从源码打包
+## Build from source
 
-在仓库根目录依次运行 `npm ci` 和 `npm run package`。Windows 使用系统自带的 `tar.exe`，macOS 和 Linux 需要 `zip` 命令。
+Run `npm ci` and then `npm run package` in the repository root. Packaging uses `tar.exe` on Windows and requires `zip` on macOS and Linux.
 
-两个压缩包生成在 `dist/`，文件名使用当前插件版本号。发布到同一个 GitHub Release 时，除两个压缩包外，还要按 [Obsidian 官方发布指南](https://docs.obsidian.md/Plugins/Releasing/Submit%20your%20plugin) 将 `dist/obsidian-plugin/` 中的三个文件分别上传为附件。仓库的 `skill/` 目录只包含技能说明和配置，运行所需的脚本由构建生成。
+Both archives appear in `dist/`. Their filenames use `version` for the plugin and `skillVersion` for the skill, both in `package.json`. The source directory `skill/` contains the instructions and configuration. The build generates the required script.
 
-## 许可证
+### Release builds and verification
 
-Highlight Ask 和配套的 `obsidian-ask` 采用 [MIT 许可证](LICENSE)。你可以使用、修改、分发和商用。分发软件副本或其中的实质部分时，请保留版权声明和许可声明。
+The plugin and skill have separate releases in this repository. Each tag triggers the [release workflow](.github/workflows/release-build.yml) for that product.
 
-第三方依赖沿用各自的许可证。插件的 `main.js` 和配套工具的 `highlight-qa.cjs` 末尾均附有对应的版权和许可声明。
+| Product | Tag | Release attachments | GitHub Latest |
+|---|---|---|---|
+| Highlight Ask | `x.y.z` matching `manifest.json` and `package.json` | `main.js`, `manifest.json`, `styles.css` | Set to this release |
+| obsidian-ask | `skill-x.y.z` matching `skillVersion` in `package.json` after removing the prefix | `obsidian-ask-x.y.z.zip` | Unchanged |
+
+After the tests pass and GitHub generates the build attestations, extract the `release-<tag>-<attempt>` artifact. The plugin build also produces a separate desktop ZIP for manual installation. Keep that ZIP off both releases.
+
+Review the GitHub CLI command in the workflow summary. Run it from the extracted release directory only when ready to publish. After publishing the skill, update the download link in both READMEs to point to `releases/download/skill-x.y.z/obsidian-ask-x.y.z.zip` in this repository.
+
+To verify downloaded files from these builds, use the commands for the product you downloaded. Replace `<version>` with its numeric version.
+
+```sh
+gh attestation verify main.js --repo BitToBlaze/obsidian-highlight-ask --source-ref "refs/tags/<version>"
+gh attestation verify styles.css --repo BitToBlaze/obsidian-highlight-ask --source-ref "refs/tags/<version>"
+gh attestation verify "obsidian-ask-<version>.zip" --repo BitToBlaze/obsidian-highlight-ask --source-ref "refs/tags/skill-<version>"
+```
+
+## License
+
+Highlight Ask and the companion skill are available under the [MIT license](LICENSE). You may use, modify, and distribute them, including commercially. Include the copyright and permission notices with copies or substantial portions of the software.
+
+Third-party dependencies retain their respective licenses. Their notices are included at the end of `main.js` and `highlight-qa.cjs`.
 
 ---
 
-**BitToBlaze**  
-Bit by bit, a spark becomes a blaze.  
+**BitToBlaze**\
+Bit by bit, a spark becomes a blaze.\
 用技术，让事半功倍。

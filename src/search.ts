@@ -101,16 +101,12 @@ export function highlightMatches(body: HTMLElement, pattern: RegExp | undefined,
       selections.set(node, ranges);
     }
   }
-  const doc = body.ownerDocument;
   for (const [node, ranges] of selections) {
-    const fragment = doc.createDocumentFragment();
+    const fragment = createFragment();
     let cursor = 0;
     for (const { start, end } of ranges) {
       fragment.append(node.data.slice(cursor, start));
-      const mark = doc.createElement('mark');
-      mark.className = 'hqa-search-match';
-      mark.textContent = node.data.slice(start, end);
-      fragment.append(mark);
+      fragment.createEl('mark', { cls: 'hqa-search-match', text: node.data.slice(start, end) });
       cursor = end;
     }
     fragment.append(node.data.slice(cursor));

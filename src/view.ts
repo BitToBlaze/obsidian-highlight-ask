@@ -496,8 +496,8 @@ export class HighlightView extends ItemView {
     const getAnswer = (parent?: HTMLElement) => {
       if (!answerValue) return;
       if (!answer) {
-        const body = element.ownerDocument.createElement('div');
-        body.classList.add('hqa-answer-content', 'markdown-rendered');
+        // Search can render a collapsed answer before it has a parent in the pop-out window.
+        const body = element.doc.adoptNode(createDiv({ cls: ['hqa-answer-content', 'markdown-rendered'] }));
         parent?.append(body);
         const ready = MarkdownRenderer.render(this.app, answerValue, body, snapshot.file.path, rendering)
           .catch(() => { body.textContent = answerValue; });

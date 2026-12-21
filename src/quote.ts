@@ -72,24 +72,21 @@ export async function markQuotes(body: HTMLElement, references: readonly { id: s
     const end = start + node.length;
     while (spans[spanIndex] && spans[spanIndex].end <= start) spanIndex += 1;
     if (spans[spanIndex] && spans[spanIndex].start < end) {
-      const fragment = doc.createDocumentFragment();
+      const fragment = createFragment();
       let cursor = 0;
       for (let i = spanIndex; spans[i] && spans[i].start < end; i += 1) {
         const span = spans[i];
         const from = Math.max(0, span.start - start);
         const to = Math.min(node.length, span.end - start);
         fragment.append(node.data.slice(cursor, from));
-        const mark = doc.createElement('mark');
-        mark.className = 'hqa-quote-mark';
+        const mark = fragment.createEl('mark', { cls: 'hqa-quote-mark', text: node.data.slice(from, to) });
         mark.dataset.referenceIds = span.ids.join(' ');
-        mark.textContent = node.data.slice(from, to);
         const targetId = mark.dataset.referenceIds;
         if (!focusable.has(targetId)) {
           mark.tabIndex = 0;
           mark.setAttribute('role', 'link');
           focusable.add(targetId);
         }
-        fragment.append(mark);
         cursor = to;
       }
       fragment.append(node.data.slice(cursor));

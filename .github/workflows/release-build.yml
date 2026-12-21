@@ -1,0 +1,84 @@
+name: Build and attest release files
+
+on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+'
+      - 'skill-[0-9]+.[0-9]+.[0-9]+'
+
+permissions: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      release: release-${{ github.ref_name }}-${{ github.run_attempt }}
+      desktop: ${{ steps.plan.outputs.desktop }}
+      desktop_artifact: desktop-${{ github.ref_name }}-${{ github.run_attempt }}
+      subjects: ${{ steps.plan.outputs.subjects }}
+      command: ${{ steps.plan.outputs.command }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      # npm test builds the bundles. Package those exact files without rebuilding.
+      - run: npm test
+      - name: Validate the tag and package the tested files
+        id: plan
+        run: node release.mjs "$GITHUB_REF_NAME"
+      - name: Collect only the attachments for this tag
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ github.ref_name }}-${{ github.run_attempt }}
+          path: ${{ steps.plan.outputs.attachments }}
+          if-no-files-found: error
+      - name: Keep the manual desktop installer separate
+        if: steps.plan.outputs.desktop != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-${{ github.ref_name }}-${{ github.run_attempt }}
+          path: dist/${{ steps.plan.outputs.desktop }}
+          if-no-files-found: error
+
+  attest:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.build.outputs.release }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.build.outputs.desktop != ''
+        with:
+          name: ${{ needs.build.outputs.desktop_artifact }}
+      - name: Check the downloaded files
+        env:
+          SUBJECTS: ${{ needs.build.outputs.subjects }}
+        run: |
+          while IFS= read -r file; do
+            test -s "$file"
+          done <<< "$SUBJECTS"
+      - name: Attest individual files for manual release
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ needs.build.outputs.subjects }}
+      - name: Show the manual release command without executing it
+        env:
+          RELEASE_COMMAND: ${{ needs.build.outputs.command }}
+          ARTIFACT: ${{ needs.build.outputs.release }}
+        run: |
+          printf 'After review, extract `%s` and run from its directory.\n\n```sh\n%s\n```\n' "$ARTIFACT" "$RELEASE_COMMAND" >> "$GITHUB_STEP_SUMMARY"

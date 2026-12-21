@@ -1,10 +1,16 @@
 import { execFileSync } from 'node:child_process';
-import { copyFile, mkdir, mkdtemp, readFile, rename, rm } from 'node:fs/promises';
+import { appendFile, copyFile, mkdir, mkdtemp, readFile, rename, rm } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
+import { releasePlan, workflowOutputs } from './release-plan.mjs';
 
 const plugin = 'dist/obsidian-plugin';
-const { version } = JSON.parse(await readFile(join(plugin, 'manifest.json'), 'utf8'));
-if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('插件版本应为 x.y.z');
+const manifest = JSON.parse(await readFile(join(plugin, 'manifest.json'), 'utf8'));
+const pkg = JSON.parse(await readFile('package.json', 'utf8'));
+const versions = JSON.parse(await readFile('versions.json', 'utf8'));
+// Local packaging produces both installers. A tag build only packages its own target.
+const tag = process.argv[2];
+const tags = tag === undefined ? [manifest.version, `skill-${pkg.skillVersion}`] : [tag];
+const plans = tags.map(value => releasePlan(value, manifest, pkg, versions));
 
 // Start with fresh archives so removed files cannot survive a rebuild.
 const stage = await mkdtemp('dist/.package-');
@@ -17,11 +23,7 @@ function archive(name, cwd, files) {
   }
 }
 
-try {
-  const desktop = `highlight-ask-${version}-desktop.zip`;
-  const skill = `obsidian-ask-${version}.zip`;
-  archive(desktop, plugin, ['main.js', 'manifest.json', 'styles.css']);
-
+async function archiveSkill(skill) {
   // Unpack directly into the user's skills directory without scattering files.
   const files = ['SKILL.md', 'agents/openai.yaml', 'highlight-qa.cjs'];
   for (const file of files) {
@@ -30,9 +32,20 @@ try {
     await copyFile(join('dist/skill', file), target);
   }
   archive(skill, stage, files.map(file => 'obsidian-ask/' + file));
-  for (const name of [desktop, skill]) {
+}
+
+try {
+  for (const { desktop, assets } of plans) {
+    if (desktop) archive(desktop, plugin, assets);
+    else await archiveSkill(assets[0]);
+  }
+  for (const { desktop, assets } of plans) {
+    const name = desktop ?? assets[0];
     await rename(join(stage, name), join('dist', name));
     console.log('dist/' + name);
+  }
+  if (tag && process.env.GITHUB_OUTPUT) {
+    await appendFile(process.env.GITHUB_OUTPUT, workflowOutputs(plans[0]));
   }
 } finally {
   await rm(stage, { recursive: true, force: true });
