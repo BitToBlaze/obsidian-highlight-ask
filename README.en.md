@@ -78,7 +78,17 @@ Questions, answers, and annotations are stored in `%%hqa:…%%` comments in the 
 
 Removing a highlight in the editor keeps the passage and deletes its associated Q&A, follow-ups, and annotations. You can undo that edit to recover the cards. Splitting a highlight across lines or leaving its markup incomplete may temporarily hide the card. The plugin keeps its record. Restore the single-line highlight to see it again. Leave the record comments intact.
 
-The plugin does not call Codex automatically. When you invoke `obsidian-ask`, Codex reads the specified note and writes questions and answers back to it as you work. Scan results can include surrounding text, existing Q&A, personal annotations, and links containing absolute file paths. Annotations do not generate questions on their own, but their contents may reach your model provider as part of the conversation. Check sensitive content before invoking the skill and review file paths before sharing chats or links.
+### File access when saving notes
+
+To prevent simultaneous writes to the same note, the plugin and companion tool each create a temporary lock directory (`.highlight-qa-….lock`) next to the actual note file when saving. If a symbolic link points to a file outside the vault, the lock directory may also be outside the vault. The companion tool also creates a temporary file next to the target file when writing changes.
+
+### Network access and optional AI services
+
+Highlight Ask’s local features require no additional account or payment. The plugin does not call AI services automatically. When you view or search answers, the plugin uses Obsidian to render Markdown. If an answer embeds resources such as remote images, Obsidian may request them from the sites specified in the answer. A search can trigger these requests even when the card is collapsed.
+
+The `obsidian-ask` skill runs only when you invoke it. Codex then reads the specified note and writes questions and answers back to it as you work. Account requirements, network use, and costs depend on your Codex configuration and model provider.
+
+Scan results can include surrounding text, existing Q&A, personal annotations, and links containing absolute file paths. Annotations do not generate questions on their own, but their contents may reach your model provider as part of the conversation. Check sensitive content before invoking the skill and review file paths before sharing chats or links.
 
 ## Build from source
 
