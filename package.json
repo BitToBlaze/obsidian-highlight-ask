@@ -1,0 +1,30 @@
+{
+  "name": "obsidian-highlight-ask",
+  "author": "BitToBlaze",
+  "license": "MIT",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "package": "npm run build && node release.mjs",
+    "check": "tsc --noEmit",
+    "test": "npm run build && node --test",
+    "install:local": "node install-local.mjs"
+  },
+  "dependencies": {
+    "@types/proper-lockfile": "^4.1.4",
+    "mdast-util-from-markdown": "2.0.3",
+    "mdast-util-gfm": "^3.1.0",
+    "micromark-extension-gfm": "^3.0.0",
+    "proper-lockfile": "^4.1.2"
+  },
+  "devDependencies": {
+    "@codemirror/state": "6.5.0",
+    "@codemirror/view": "6.38.6",
+    "@types/node": "24.12.0",
+    "esbuild": "0.27.7",
+    "obsidian": "1.12.3",
+    "typescript": "5.9.3"
+  }
+}

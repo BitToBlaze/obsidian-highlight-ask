@@ -1,0 +1,4 @@
+interface:
+  display_name: "Obsidian Ask · 高亮问答"
+  short_description: "高亮答疑与追问 · Answer highlights and follow-ups"
+  default_prompt: "$obsidian-ask 请处理这篇笔记的高亮和追问。 / Review the highlights and follow-ups in this note."

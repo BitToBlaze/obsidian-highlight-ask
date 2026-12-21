@@ -1,0 +1,97 @@
+.view-content.hqa-view {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  padding: 12px;
+}
+/* Reserve the same scrollbar space on both rows, including short result lists. */
+.hqa-search, .hqa-card-list { scrollbar-gutter: stable; margin-inline: -4px; padding-inline: 4px; }
+.hqa-search { flex: none; overflow: hidden; padding-block: 4px; margin-block: -4px 6px; }
+.hqa-card-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; overflow-anchor: none; }
+.hqa-search-row { display: flex; align-items: center; gap: 4px; }
+.hqa-search-row input { flex: 1; min-width: 0; }
+.hqa-search-row input, .hqa-search-row .hqa-collapse-cards {
+  height: var(--input-height, 30px);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--input-radius, 6px);
+  background: var(--background-primary);
+}
+.hqa-search-row .hqa-collapse-cards { flex: 0 0 var(--input-height, 30px); color: var(--text-muted); }
+.hqa-search-row .hqa-collapse-cards:hover:not(:disabled) {
+  background: var(--background-secondary);
+  border-color: var(--background-modifier-border-hover);
+  color: var(--text-normal);
+}
+.hqa-search-row .hqa-collapse-cards:focus-visible { outline: 2px solid var(--text-muted); outline-offset: 1px; }
+.hqa-search-row .hqa-collapse-cards:disabled { color: var(--text-faint); background: var(--background-secondary); cursor: default; }
+.hqa-search-status { padding: 6px 2px 0; color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.hqa-search-preview { margin-top: 6px; padding: 3px 8px; color: var(--text-muted); }
+.hqa-view mark.hqa-search-match {
+  background: color-mix(in srgb, #5dbbd6 36%, var(--background-primary));
+  color: var(--text-normal);
+  border-radius: 2px;
+}
+.hqa-view .hqa-quote-mark mark.hqa-search-match { background: transparent; box-shadow: inset 0 -2px #4c9fbe; }
+.hqa-card[hidden], .hqa-search[hidden], .hqa-search-status[hidden], .hqa-search-preview[hidden],
+.hqa-search-row button[hidden], .hqa-no-cards[hidden] { display: none; }
+.hqa-empty { padding: 14px 10px; color: var(--text-muted); font-size: var(--font-ui-small); }
+.hqa-cards { display: grid; gap: 10px; }
+.hqa-card { padding: 9px; min-width: 0; background: var(--background-primary); border: 1px solid var(--background-modifier-border); border-radius: 8px; font-size: var(--font-ui-small); }
+.hqa-card:focus, .hqa-card.hqa-body-located { outline: 2px solid var(--interactive-accent); outline-offset: -2px; }
+.hqa-field { display: block; min-width: 0; padding: 7px 8px; border-radius: 5px; background: var(--hqa-field-bg); }
+.hqa-purple { --hqa-field-bg: color-mix(in srgb, #a779e5 16%, var(--background-primary)); }
+.hqa-blue { --hqa-field-bg: color-mix(in srgb, #6e9de5 16%, var(--background-primary)); }
+.hqa-annotation { --hqa-field-bg: color-mix(in srgb, #dbc17e 18%, var(--background-primary)); }
+.hqa-question { --hqa-field-bg: color-mix(in srgb, #de95aa 17%, var(--background-primary)); }
+.hqa-answer { --hqa-field-bg: color-mix(in srgb, #78b393 17%, var(--background-primary)); }
+.hqa-excerpt-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; margin: -3px -3px 2px 0; }
+.hqa-label { display: block; margin-bottom: 3px; color: var(--text-muted); font-size: var(--font-ui-smaller); font-weight: var(--font-semibold); }
+.hqa-excerpt-header .hqa-label { margin-bottom: 0; }
+.hqa-actions { display: flex; gap: 2px; margin-left: auto; }
+.hqa-icon { display: grid; place-items: center; width: 29px; height: 29px; padding: 0; box-shadow: none; }
+.hqa-icon svg { width: 16px; height: 16px; }
+.hqa-danger { color: var(--text-error); }
+.hqa-details:not([hidden]), .hqa-form { display: grid; gap: 8px; }
+.hqa-details { margin-top: 8px; }
+.hqa-text { white-space: pre-wrap; overflow-wrap: anywhere; font-weight: var(--font-normal); }
+.hqa-blank { color: var(--text-muted); }
+.hqa-answer-content {
+  --table-text-size: 1em;
+  --table-header-size: 1em;
+  overflow-wrap: anywhere;
+  font-size: inherit;
+}
+.hqa-answer-content > :first-child { margin-top: 0; }
+.hqa-answer-content > :last-child { margin-bottom: 0; }
+.hqa-selectable, .hqa-selectable * { user-select: text; }
+.hqa-quote-mark {
+  background: color-mix(in srgb, #ecc45b 45%, var(--background-primary));
+  color: var(--text-normal);
+  border-radius: 2px;
+  cursor: pointer;
+}
+.hqa-quote-located {
+  background: color-mix(in srgb, #eab642 68%, var(--background-primary));
+  box-shadow: inset 0 -1px var(--text-accent);
+}
+.hqa-quote-mark:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }
+.hqa-form textarea { display: block; width: 100%; resize: vertical; font-size: inherit; }
+.hqa-edit-actions { display: flex; justify-content: flex-end; gap: 6px; }
+.hqa-yellow { --hqa-field-bg: color-mix(in srgb, #ffda59 32%, var(--background-primary)); }
+.hqa-excerpt-header time { color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.hqa-summary:not([hidden]) { margin-top: 8px; }
+.hqa-summary[hidden] { display: none; }
+.hqa-summary .hqa-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.hqa-filters { display: flex; flex-wrap: wrap; gap: 4px; padding-top: 6px; }
+.hqa-filters button, .hqa-picker button { box-shadow: none; background: transparent; font-size: var(--font-ui-small); }
+.hqa-filters button[aria-pressed=true], .hqa-filters button:hover, .hqa-picker button:hover,
+.hqa-picker button:focus-visible { background: var(--background-modifier-hover); }
+.hqa-view .hqa-quote-mark.hqa-has-note { text-decoration: underline; text-underline-offset: 2px; }
+.hqa-view .hqa-has-note:not(.hqa-has-question, .hqa-quote-located) { background: color-mix(in srgb, #ffda59 26%, var(--background-primary)); }
+.hqa-picker {
+  position: fixed; z-index: var(--layer-popover, 30); width: min(310px, 95vw); max-height: 45vh;
+  overflow: auto; background: var(--background-primary); box-shadow: var(--shadow-s);
+  border: 1px solid var(--background-modifier-border); border-radius: 8px; padding: 4px;
+}
+.hqa-picker button { display: block; width: 100%; text-align: left; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
