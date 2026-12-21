@@ -1,7 +1,7 @@
 {
   "id": "highlight-ask",
   "name": "Highlight Ask",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "minAppVersion": "1.14.4",
   "description": "在边栏查看高亮、添加批注和追问。Review highlights, add annotations, and ask follow-up questions in the sidebar.",
   "author": "BitToBlaze",

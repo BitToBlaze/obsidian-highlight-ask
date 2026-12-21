@@ -8,7 +8,7 @@ import { applyEdits, assignQuestionNumbers, cardAction, entryById, followupById,
 import type { Annotation, Edit, Entry, Fields, Followup, Note, QuoteSource, Record as HighlightRecord } from './note';
 import { HighlightView, report, viewType } from './view';
 import { applyMetadataEdits, filterCancellation, metadataHiding, noteForEditor } from './editor';
-import { isNoteLocked, lockNote } from './note-lock';
+import { isNoteLocked, lockDesktopNote } from './note-lock';
 import { ui } from './i18n';
 
 export type Snapshot = { file: TFile; source: string; note: Note };
@@ -343,7 +343,7 @@ export default class HighlightAskPlugin extends Plugin {
     let unlock: (() => void) | undefined;
     try {
       const { adapter } = vault;
-      if (adapter instanceof FileSystemAdapter) unlock = lockNote(adapter.getFullPath(file.path));
+      if (adapter instanceof FileSystemAdapter) unlock = lockDesktopNote(adapter.getFullPath(file.path));
     } catch (error) {
       if (isNoteLocked(error)) throw new NoteChanged(ui.noteBusy);
       throw error;

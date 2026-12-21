@@ -14,6 +14,26 @@ export function lockNote(path: string) {
   });
 }
 
+// A renderer may outlive many plugin instances. Only listen for a normal
+// process exit while a write is actually in flight. A crash is covered by
+// proper-lockfile's existing stale-lock recovery, just as in the CLI.
+export function lockDesktopNote(path: string) {
+  const unlock = lockNote(path);
+  const onExit = () => {
+    try { unlock(); } catch { /* The process is exiting. */ }
+  };
+  try {
+    process.once('exit', onExit);
+  } catch (error) {
+    unlock();
+    throw error;
+  }
+  return () => {
+    process.removeListener('exit', onExit);
+    unlock();
+  };
+}
+
 export function isNoteLocked(error: unknown) {
   return (error as NodeJS.ErrnoException | null)?.code === 'ELOCKED';
 }

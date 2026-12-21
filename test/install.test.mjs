@@ -11,8 +11,9 @@ test('desktop and skill bundles carry project and dependency licenses', () => {
   for (const file of ['dist/obsidian-plugin/main.js', 'dist/skill/highlight-qa.cjs']) {
     const code = read(file);
     assert.ok(code.includes(read('LICENSE')), file);
-    for (const license of ['proper-lockfile/LICENSE', 'graceful-fs/LICENSE', 'signal-exit/LICENSE.txt']) {
-      assert.ok(code.includes(read('node_modules/' + license)), file + ' missing ' + license);
+    assert.ok(code.includes(read('node_modules/proper-lockfile/LICENSE')));
+    for (const license of ['graceful-fs/LICENSE', 'signal-exit/LICENSE.txt']) {
+      assert.equal(code.includes(read('node_modules/' + license)), file.endsWith('.cjs'), file + ' ' + license);
     }
   }
 });

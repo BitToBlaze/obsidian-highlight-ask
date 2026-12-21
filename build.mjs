@@ -36,6 +36,9 @@ await Promise.all([
   bundle({ entryPoints: ['src/cli.ts'], outfile: 'dist/skill/highlight-qa.cjs',
     platform: 'node', target: 'node22', format: 'cjs', bundle: true }),
   bundle({ entryPoints: ['src/main.ts'], outfile: 'dist/obsidian-plugin/main.js',
+    // proper-lockfile uses synchronous fs methods here. Do not patch Electron's
+    // shared fs or process. The standalone CLI retains the upstream defaults.
+    alias: { 'graceful-fs': 'node:fs', 'signal-exit': './src/desktop-lock-exit.cts' },
     platform: 'node', target: 'es2022', format: 'cjs', bundle: true, external: ['obsidian', '@codemirror/state', '@codemirror/view'] }),
 ]);
 await mkdir('dist/skill/agents', { recursive: true });

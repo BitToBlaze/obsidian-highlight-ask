@@ -12,8 +12,8 @@ Highlight Ask 使用 Obsidian 原生彩色高亮，把问题、答案和个人�
 
 | 你想做什么 | 安装包 | 运行环境 |
 |---|---|---|
-| 在边栏查看高亮、写批注、管理问答 | `highlight-ask-0.1.0-desktop.zip` | Obsidian 桌面版 1.14.4 或更高版本 |
-| 在 Codex 中扫描笔记、拟定问题、写回答案 | `obsidian-ask-0.1.0.zip` | Codex 和 Node.js，建议使用 Node.js 22 或更新版本 |
+| 在边栏查看高亮、写批注、管理问答 | `highlight-ask-0.1.1-desktop.zip` | Obsidian 桌面版 1.14.4 或更高版本 |
+| 在 Codex 中扫描笔记、拟定问题、写回答案 | `obsidian-ask-0.1.1.zip` | Codex 和 Node.js，建议使用 Node.js 22 或更新版本 |
 
 两个安装包可以单独使用。一起使用时，Skill 写入的问答可以在插件边栏查看。要通过「定位原文」链接跳回卡片，需要在对应笔记库启用插件。
 

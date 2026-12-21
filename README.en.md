@@ -12,8 +12,8 @@ Try the [pour-over tasting notes](examples/en/Pour-over%20tasting%20notes.md). D
 
 | What you want to do | Package | Requirements |
 |---|---|---|
-| Review highlights, annotate passages, and manage Q&A cards | `highlight-ask-0.1.0-desktop.zip` | Obsidian desktop 1.14.4 or later |
-| Scan a note in Codex, suggest questions, and save answers | `obsidian-ask-0.1.0.zip` | Codex and Node.js (22 or later recommended) |
+| Review highlights, annotate passages, and manage Q&A cards | `highlight-ask-0.1.1-desktop.zip` | Obsidian desktop 1.14.4 or later |
+| Scan a note in Codex, suggest questions, and save answers | `obsidian-ask-0.1.1.zip` | Codex and Node.js (22 or later recommended) |
 
 You can use either package on its own. With both installed, the sidebar shows answers saved by the skill. Links from Codex to source cards require the plugin to be enabled in the relevant vault.
 
