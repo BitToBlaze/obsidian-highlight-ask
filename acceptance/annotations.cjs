@@ -47,12 +47,14 @@ async function dispatchHighlightClick(leaf, word, index = 0) {
 }
 const toggle = name => card(name).querySelector('[aria-expanded]');
 const opened = name => toggle(name).getAttribute('aria-expanded') === 'true';
-async function clickAndWaitForExpandedCard(leaf, word, name, index) {
-  const target = card(name);
+async function clickAndWaitForExpandedCard(leaf, word, destination, index) {
+  const findTarget = typeof destination === 'function' ? destination : () => card(destination);
+  const target = findTarget();
   const otherStates = cards().filter(c => c !== target).map(c => [c, c.querySelector('[aria-expanded]').ariaExpanded]);
   await dispatchHighlightClick(leaf, word, index);
-  await waitFor(() => card(name)?.classList.contains('hqa-body-located') && opened(name)
-    && cards().filter(c => c.classList.contains('hqa-body-located')).length === 1, leaf.view.getMode() + ' 展开并定位 ' + name);
+  await waitFor(() => findTarget()?.matches('.hqa-body-located:not([hidden])')
+    && findTarget().querySelector('[aria-expanded="true"]')
+    && cards().filter(c => c.classList.contains('hqa-body-located')).length === 1, leaf.view.getMode() + ' 展开并定位 ' + word);
   for (const [other, wasOpen] of otherStates) {
     if (other.querySelector('[aria-expanded]').ariaExpanded !== wasOpen) throw Error(word + ' 改变其他卡片开合');
   }
@@ -284,7 +286,7 @@ module.exports = class extends Plugin {
       await waitFor(() => cards().length === 7 && card('N4') && child(), '重开原笔记');
       results.push('切换和重开');
       await clickAndWaitForExpandedCard(leaf, '首付款', 'Q2');
-      await clickAndWaitForExpandedCard(leaf, '交付节奏', 'Q1');
+      await clickAndWaitForExpandedCard(leaf, '交付节奏', root);
       action(document, '全部收起').click();
       const state = leaf.getViewState();
       await leaf.setViewState({ ...state, state: { ...state.state, mode: 'preview' } });
@@ -292,7 +294,7 @@ module.exports = class extends Plugin {
       leaf.view.previewMode.rerender(true);
       await pause(800);
       await clickAndWaitForExpandedCard(leaf, '首付款', 'Q2');
-      await clickAndWaitForExpandedCard(leaf, '交付节奏', 'Q1');
+      await clickAndWaitForExpandedCard(leaf, '交付节奏', root);
       await leaf.setViewState(state);
       await waitFor(() => leaf.view.editor && cards().length === 7, '回到编辑器');
       results.push('实时预览和阅读模式均只展开正文问答，保留其他卡片状态');
