@@ -36,7 +36,29 @@ async function selectAction(el, words, command) {
   document.getSelection().removeAllRanges();
   await pause(240);
 }
-async function checkBodyNavigation(leaf, workspace, vault, results) {
+async function dispatchHighlightClick(leaf, word, index = 0) {
+  const live = leaf.view.getMode() === 'source';
+  const selector = live ? '.hqa-live-highlight, .cm-table-widget mark' : 'mark';
+  const el = await waitFor(() => [...leaf.view.containerEl.querySelectorAll(selector)]
+    .filter(e => e.textContent.includes(word) && e.getClientRects().length)[index], '缺少高亮 ' + word);
+  if (!document.getSelection().isCollapsed) document.getSelection().removeAllRanges();
+  if (live && el.closest('td')) el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+  el.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+}
+const toggle = name => card(name).querySelector('[aria-expanded]');
+const opened = name => toggle(name).getAttribute('aria-expanded') === 'true';
+async function clickAndWaitForExpandedCard(leaf, word, name, index) {
+  const target = card(name);
+  const otherStates = cards().filter(c => c !== target).map(c => [c, c.querySelector('[aria-expanded]').ariaExpanded]);
+  await dispatchHighlightClick(leaf, word, index);
+  await waitFor(() => card(name)?.classList.contains('hqa-body-located') && opened(name)
+    && cards().filter(c => c.classList.contains('hqa-body-located')).length === 1, leaf.view.getMode() + ' 展开并定位 ' + name);
+  for (const [other, wasOpen] of otherStates) {
+    if (other.querySelector('[aria-expanded]').ariaExpanded !== wasOpen) throw Error(word + ' 改变其他卡片开合');
+  }
+}
+async function checkBodyNavigation(leaf, plugin, results) {
+  const { workspace, vault } = plugin.app;
   const file = await vault.create('正文定位-' + Date.now() + '.md', [
     '==🟡多条批注==，==🟣同文==，==🟣同文==。中间 ==普通==。',
     '==🟣短问题==，==🟣对照==，==🔵长答案==。',
@@ -59,27 +81,16 @@ async function checkBodyNavigation(leaf, workspace, vault, results) {
   await waitFor(() => card('Q5')?.innerText.includes('已保存的答案'), '保存长答案');
   const list = card('Q5').closest('.hqa-card-list');
   const state = leaf.getViewState();
-  const toggle = name => card(name).querySelector('[aria-expanded]');
-  const opened = name => toggle(name).getAttribute('aria-expanded') === 'true';
+  // Delay an actual Markdown render until a later click has finished navigating.
+  let delayAnswer;
+  plugin.registerMarkdownPostProcessor(el => {
+    if (delayAnswer && el.textContent.includes('已保存的答案')) return delayAnswer();
+  });
   for (const mode of ['source', 'preview']) {
     await leaf.setViewState({ ...state, state: { ...state.state, mode } });
     workspace.setActiveLeaf(leaf, { focus: true });
     const live = mode === 'source';
     if (!live) leaf.view.previewMode.rerender(true);
-    const find = (word, index = 0) => [...leaf.view.containerEl.querySelectorAll(live
-      ? '.hqa-live-highlight, .cm-table-widget mark' : 'mark')]
-      .filter(e => e.textContent.includes(word) && e.getClientRects().length)[index];
-    const dispatch = async (word, index = 0) => {
-      const el = await waitFor(() => find(word, index), mode + ' 缺少高亮 ' + word);
-      if (!document.getSelection().isCollapsed) document.getSelection().removeAllRanges();
-      if (live && el.closest('td')) el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-      el.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
-    };
-    const click = async (word, name, index) => {
-      await dispatch(word, index);
-      await waitFor(() => card(name)?.classList.contains('hqa-body-located') && opened(name)
-        && cards().filter(c => c.classList.contains('hqa-body-located')).length === 1, mode + ' 展开并定位 ' + name);
-    };
     const collapse = () => action(document, '全部收起').click();
     collapse();
     if (live) workspace.rightSplit.collapse();
@@ -89,12 +100,12 @@ async function checkBodyNavigation(leaf, workspace, vault, results) {
       await workspace.revealLeaf(other);
     }
     await pause(350);
-    await click('多条批注', 'N1');
+    await clickAndWaitForExpandedCard(leaf, '多条批注', 'N1');
     if (!list.getClientRects().length || opened('N2') || opened('N3')
       || !card('N1').innerText.includes('第四行') || card('N1').querySelector('.hqa-summary')) throw Error('只展开最早的批注');
     toggle('N2').click();
     await waitFor(() => opened('N2'), '手动展开第二条');
-    await dispatch('多条批注');
+    await dispatchHighlightClick(leaf, '多条批注');
     await pause(650);
     if (!opened('N1') || !opened('N2') || opened('N3')) throw Error('重复点击改变其他批注开合');
     collapse();
@@ -105,7 +116,7 @@ async function checkBodyNavigation(leaf, workspace, vault, results) {
     ]) {
       action(document, filter).click();
       fill(search, query);
-      await click('多条批注', 'N1');
+      await clickAndWaitForExpandedCard(leaf, '多条批注', 'N1');
       if (search.value !== expectedQuery || action(document, expectedFilter).getAttribute('aria-pressed') !== 'true') {
         throw Error(mode + ' 搜索筛选恢复错误 ' + filter + query);
       }
@@ -113,21 +124,21 @@ async function checkBodyNavigation(leaf, workspace, vault, results) {
       await waitFor(() => !opened('N1'), '手动收起批注');
     }
     results.push(mode + ' 显示边栏、多条批注、四种搜索筛选组合');
-    await dispatch('对照');
-    await click('同文', 'Q2', 1);
+    await dispatchHighlightClick(leaf, '对照');
+    await clickAndWaitForExpandedCard(leaf, '同文', 'Q2', 1);
     if (opened('Q4') || opened('Q1') || card('Q2').querySelectorAll('.hqa-blank').length !== 2) throw Error('快速点击、同文或待填写');
-    await click('表格', 'Q7', 1);
+    await clickAndWaitForExpandedCard(leaf, '表格', 'Q7', 1);
     if (opened('Q6') || !opened('Q2')) throw Error('表格同文');
-    await click('短问题', 'Q3');
+    await clickAndWaitForExpandedCard(leaf, '短问题', 'Q3');
     const top = () => card('Q5').getBoundingClientRect().top - list.getBoundingClientRect().top;
     list.scrollTop += top() - list.clientHeight + 15;
     if (Math.abs(top() - list.clientHeight + 15) > 1) throw Error('长卡片未放在列表底部');
-    await click('长答案', 'Q5');
+    await clickAndWaitForExpandedCard(leaf, '长答案', 'Q5');
     if (!opened('Q3') || !card('Q5').innerText.includes('已保存的答案') || Math.abs(top()) > 2) {
       throw Error(mode + ' 长答案展开后卡片顶部偏移 ' + top());
     }
     list.scrollTop += list.clientHeight;
-    await click('长答案', 'Q5');
+    await clickAndWaitForExpandedCard(leaf, '长答案', 'Q5');
     await waitFor(() => Math.abs(top()) <= 2 && opened('Q5'), '再次点击长答案回到顶部');
     results.push(mode + ' 同文、表格、连续展开和长答案定位');
     action(card('Q3'), '编辑').click();
@@ -146,13 +157,13 @@ async function checkBodyNavigation(leaf, workspace, vault, results) {
     if (live && !focus.closest('.cm-content')) throw Error('未能在正文设置光标 ' + focus.className);
     const scroller = leaf.view.containerEl.querySelector(live ? '.cm-scroller' : '.markdown-preview-view');
     const scroll = scroller.scrollTop;
-    await click('短问题', 'Q3');
+    await clickAndWaitForExpandedCard(leaf, '短问题', 'Q3');
     if (action(document, '全部收起').disabled || input.value !== '暂不保存' || !input.getClientRects().length) throw Error('未恢复编辑框');
     if (Math.abs(scroller.scrollTop - scroll) > 1) throw Error('正文滚动位置改变');
     if (live && (document.activeElement !== focus || editor.getCursor().line !== cursor.line || editor.getCursor().ch !== cursor.ch)) {
       throw Error('正文光标改变 ' + JSON.stringify([cursor, editor.getCursor(), document.activeElement.className]));
     }
-    await click('对照', 'Q4');
+    await clickAndWaitForExpandedCard(leaf, '对照', 'Q4');
     if (!opened('Q3') || input.value !== '暂不保存') throw Error('跨卡片丢失输入');
     action(card('Q3'), '关闭').click();
     await waitFor(() => !card('Q3').querySelector('textarea'), '关闭未保存的编辑');
@@ -160,21 +171,39 @@ async function checkBodyNavigation(leaf, workspace, vault, results) {
     results.push(mode + ' 批量收起、编辑恢复和正文焦点');
     collapse();
     if (!live) {
-      await dispatch('普通');
+      await dispatchHighlightClick(leaf, '普通');
       await pause(650);
       if (!action(document, '全部收起').disabled) throw Error('普通高亮错误展开');
-      await dispatch('同文', 3);
+      await dispatchHighlightClick(leaf, '同文', 3);
       await waitFor(() => document.body.innerText.includes('无法定位这处高亮'), '无法唯一匹配时的提示');
       if (!action(document, '全部收起').disabled) throw Error('无法唯一匹配时误展开');
     }
-    await dispatch('短问题');
+    await dispatchHighlightClick(leaf, '短问题');
     await leaf.openFile(vault.getFileByPath('另一篇.md'));
     await waitFor(() => cards().length === 1 && card('Q1'), '切换到另一篇');
     await pause(650);
     if (opened('Q1') || card('Q1').classList.contains('hqa-body-located')) throw Error('已切换笔记仍响应旧点击');
-    await leaf.openFile(file);
+    await leaf.openFile(file, { state: { mode } });
     await waitFor(() => card('Q18'), '返回定位示例');
-    results.push(mode + ' 切换笔记取消定位');
+    let resume;
+    const gate = new Promise(resolve => { resume = resolve; });
+    let rendering = false;
+    delayAnswer = () => { rendering = true; return gate; };
+    try {
+      await dispatchHighlightClick(leaf, '长答案');
+      await waitFor(() => rendering, '开始渲染长答案');
+      await clickAndWaitForExpandedCard(leaf, '同文', 'Q1');
+    } finally {
+      delayAnswer = undefined;
+      resume();
+    }
+    const position = list.scrollTop;
+    const active = document.activeElement;
+    await pause(300);
+    if (!card('Q1').classList.contains('hqa-body-located') || list.scrollTop !== position || document.activeElement !== active) {
+      throw Error('旧答案渲染后抢回定位');
+    }
+    results.push(mode + ' 切换笔记取消定位、迟到的渲染不抢回定位');
   }
   await leaf.setViewState(state);
 }
@@ -254,29 +283,16 @@ module.exports = class extends Plugin {
       await leaf.openFile(file);
       await waitFor(() => cards().length === 7 && card('N4') && child(), '重开原笔记');
       results.push('切换和重开');
-      const verifyClick = async (selector, words, destination) => {
-        const others = cards().filter(c => c !== destination()).map(c => [c.dataset.cardId, !!action(c, '收起卡片')]);
-        const el = await waitFor(() => [...leaf.view.containerEl.querySelectorAll(selector)]
-          .find(e => e.textContent.includes(words) && e.getClientRects().length), words + ' 正文高亮');
-        document.getSelection().removeAllRanges();
-        el.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, button: 0 }));
-        await waitFor(() => destination()?.classList.contains('hqa-body-located'), words + ' 应定位到 ' + destination()?.innerText);
-        if (!action(destination(), '收起卡片')) throw Error(words + ' 未展开目标卡片');
-        for (const [id, open] of others) {
-          const other = cards().find(c => c.dataset.cardId === id);
-          if (!other || open !== !!action(other, '收起卡片')) throw Error(words + ' 改变其他卡片开合');
-        }
-      };
-      await verifyClick('.hqa-live-highlight', '首付款', () => card('Q2'));
-      await verifyClick('.hqa-live-highlight', '交付节奏', root);
+      await clickAndWaitForExpandedCard(leaf, '首付款', 'Q2');
+      await clickAndWaitForExpandedCard(leaf, '交付节奏', 'Q1');
       action(document, '全部收起').click();
       const state = leaf.getViewState();
       await leaf.setViewState({ ...state, state: { ...state.state, mode: 'preview' } });
       workspace.setActiveLeaf(leaf, { focus: true });
       leaf.view.previewMode.rerender(true);
       await pause(800);
-      await verifyClick('mark', '首付款', () => card('Q2'));
-      await verifyClick('mark', '交付节奏', root);
+      await clickAndWaitForExpandedCard(leaf, '首付款', 'Q2');
+      await clickAndWaitForExpandedCard(leaf, '交付节奏', 'Q1');
       await leaf.setViewState(state);
       await waitFor(() => leaf.view.editor && cards().length === 7, '回到编辑器');
       results.push('实时预览和阅读模式均只展开正文问答，保留其他卡片状态');
@@ -303,7 +319,7 @@ module.exports = class extends Plugin {
       root().querySelector('mark').click();
       await waitFor(() => document.activeElement === card('N3'), '只余批注定位最早一条');
       if (!(await vault.read(file)).includes('==🟡首付款')) throw Error('没有恢复黄色');
-      await verifyClick('.hqa-live-highlight', '首付款', () => card('N2'));
+      await clickAndWaitForExpandedCard(leaf, '首付款', 'N2');
       const editor = leaf.view.editor;
       const dot = editor.getValue().indexOf('🟡');
       editor.replaceRange('🟡', editor.offsetToPos(dot), editor.offsetToPos(dot + 2));
@@ -319,7 +335,7 @@ module.exports = class extends Plugin {
       if (card('N5').querySelector('mark') || !card('Q3').textContent.includes('交付')) throw Error('引文误绑定到第二处同文');
       action(card('Q3'), '删除问答').click();
       await waitFor(() => !card('Q3') && card('N5'), '删除新问答');
-      await checkBodyNavigation(leaf, workspace, vault, results);
+      await checkBodyNavigation(leaf, this, results);
       results.push('删除批注、问答、追问、恢复黄色和定位最早批注，重复标黄及同文保护');
     } catch (e) {
       results.push(String(e.stack || e), cards().map(c => c.innerText.slice(0, 100)), document.body.innerText.slice(-220));
