@@ -36,6 +36,148 @@ async function selectAction(el, words, command) {
   document.getSelection().removeAllRanges();
   await pause(240);
 }
+async function checkBodyNavigation(leaf, workspace, vault, results) {
+  const file = await vault.create('正文定位-' + Date.now() + '.md', [
+    '==🟡多条批注==，==🟣同文==，==🟣同文==。中间 ==普通==。',
+    '==🟣短问题==，==🟣对照==，==🔵长答案==。',
+    '| 左 | 右 |\n| --- | --- |\n| ==🟣表格== | ==🟣表格== |',
+    '<mark>🟣同文</mark> 与 ==🟣同文==。',
+    ...Array.from({ length: 10 }, (_, i) => '==🟣末尾' + i + '=='),
+  ].join('\n\n'));
+  await leaf.openFile(file, { state: { mode: 'source' } });
+  await waitFor(() => card('N1')?.querySelector('textarea') && card('Q18'), '准备定位示例');
+  await save('N1', '第一行\n第二行\n第三行\n第四行');
+  for (const name of ['N2', 'N3']) {
+    action(card('N1'), '追加批注').click();
+    await save(name, name + ' 独有内容');
+  }
+  action(card('Q5'), '编辑').click();
+  await waitFor(() => card('Q5')?.querySelector('textarea'), '编辑长答案');
+  fill(card('Q5').querySelector('[name=question]'), '何时交付？');
+  fill(card('Q5').querySelector('[name=answer]'), '已保存的答案。\n\n'.repeat(80));
+  action(card('Q5'), '保存').click();
+  await waitFor(() => card('Q5')?.innerText.includes('已保存的答案'), '保存长答案');
+  const list = card('Q5').closest('.hqa-card-list');
+  const state = leaf.getViewState();
+  const toggle = name => card(name).querySelector('[aria-expanded]');
+  const opened = name => toggle(name).getAttribute('aria-expanded') === 'true';
+  for (const mode of ['source', 'preview']) {
+    await leaf.setViewState({ ...state, state: { ...state.state, mode } });
+    workspace.setActiveLeaf(leaf, { focus: true });
+    const live = mode === 'source';
+    if (!live) leaf.view.previewMode.rerender(true);
+    const find = (word, index = 0) => [...leaf.view.containerEl.querySelectorAll(live
+      ? '.hqa-live-highlight, .cm-table-widget mark' : 'mark')]
+      .filter(e => e.textContent.includes(word) && e.getClientRects().length)[index];
+    const dispatch = async (word, index = 0) => {
+      const el = await waitFor(() => find(word, index), mode + ' 缺少高亮 ' + word);
+      if (!document.getSelection().isCollapsed) document.getSelection().removeAllRanges();
+      if (live && el.closest('td')) el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      el.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    };
+    const click = async (word, name, index) => {
+      await dispatch(word, index);
+      await waitFor(() => card(name)?.classList.contains('hqa-body-located') && opened(name)
+        && cards().filter(c => c.classList.contains('hqa-body-located')).length === 1, mode + ' 展开并定位 ' + name);
+    };
+    const collapse = () => action(document, '全部收起').click();
+    collapse();
+    if (live) workspace.rightSplit.collapse();
+    else {
+      const other = workspace.getLeavesOfType('backlink')[0] ?? workspace.getRightLeaf(true);
+      if (other.getViewState().type === 'empty') await other.setViewState({ type: 'outline' });
+      await workspace.revealLeaf(other);
+    }
+    await pause(350);
+    await click('多条批注', 'N1');
+    if (!list.getClientRects().length || opened('N2') || opened('N3')
+      || !card('N1').innerText.includes('第四行') || card('N1').querySelector('.hqa-summary')) throw Error('只展开最早的批注');
+    toggle('N2').click();
+    await waitFor(() => opened('N2'), '手动展开第二条');
+    await dispatch('多条批注');
+    await pause(650);
+    if (!opened('N1') || !opened('N2') || opened('N3')) throw Error('重复点击改变其他批注开合');
+    collapse();
+    const search = document.querySelector('[aria-label="搜索当前笔记的卡片"]');
+    for (const [filter, query, expectedFilter, expectedQuery] of [
+      ['批注', '第一行', '批注', '第一行'], ['批注', 'N2', '批注', ''],
+      ['问答', '多条批注', '全部', '多条批注'], ['问答', '短问题', '全部', ''],
+    ]) {
+      action(document, filter).click();
+      fill(search, query);
+      await click('多条批注', 'N1');
+      if (search.value !== expectedQuery || action(document, expectedFilter).getAttribute('aria-pressed') !== 'true') {
+        throw Error(mode + ' 搜索筛选恢复错误 ' + filter + query);
+      }
+      toggle('N1').click();
+      await waitFor(() => !opened('N1'), '手动收起批注');
+    }
+    results.push(mode + ' 显示边栏、多条批注、四种搜索筛选组合');
+    await dispatch('对照');
+    await click('同文', 'Q2', 1);
+    if (opened('Q4') || opened('Q1') || card('Q2').querySelectorAll('.hqa-blank').length !== 2) throw Error('快速点击、同文或待填写');
+    await click('表格', 'Q7', 1);
+    if (opened('Q6') || !opened('Q2')) throw Error('表格同文');
+    await click('短问题', 'Q3');
+    const top = () => card('Q5').getBoundingClientRect().top - list.getBoundingClientRect().top;
+    list.scrollTop += top() - list.clientHeight + 15;
+    if (Math.abs(top() - list.clientHeight + 15) > 1) throw Error('长卡片未放在列表底部');
+    await click('长答案', 'Q5');
+    if (!opened('Q3') || !card('Q5').innerText.includes('已保存的答案') || Math.abs(top()) > 2) {
+      throw Error(mode + ' 长答案展开后卡片顶部偏移 ' + top());
+    }
+    list.scrollTop += list.clientHeight;
+    await click('长答案', 'Q5');
+    await waitFor(() => Math.abs(top()) <= 2 && opened('Q5'), '再次点击长答案回到顶部');
+    results.push(mode + ' 同文、表格、连续展开和长答案定位');
+    action(card('Q3'), '编辑').click();
+    const input = await waitFor(() => card('Q3')?.querySelector('textarea'), '编辑问题');
+    fill(input, '暂不保存');
+    collapse();
+    if (!action(document, '全部收起').disabled) throw Error('未全部收起');
+    const editor = leaf.view.editor;
+    if (live) {
+      editor.setCursor(editor.offsetToPos(editor.getValue().indexOf('短问题') + 1));
+      editor.focus();
+      await pause(100);
+    }
+    const cursor = live && editor.getCursor();
+    const focus = document.activeElement;
+    if (live && !focus.closest('.cm-content')) throw Error('未能在正文设置光标 ' + focus.className);
+    const scroller = leaf.view.containerEl.querySelector(live ? '.cm-scroller' : '.markdown-preview-view');
+    const scroll = scroller.scrollTop;
+    await click('短问题', 'Q3');
+    if (action(document, '全部收起').disabled || input.value !== '暂不保存' || !input.getClientRects().length) throw Error('未恢复编辑框');
+    if (Math.abs(scroller.scrollTop - scroll) > 1) throw Error('正文滚动位置改变');
+    if (live && (document.activeElement !== focus || editor.getCursor().line !== cursor.line || editor.getCursor().ch !== cursor.ch)) {
+      throw Error('正文光标改变 ' + JSON.stringify([cursor, editor.getCursor(), document.activeElement.className]));
+    }
+    await click('对照', 'Q4');
+    if (!opened('Q3') || input.value !== '暂不保存') throw Error('跨卡片丢失输入');
+    action(card('Q3'), '关闭').click();
+    await waitFor(() => !card('Q3').querySelector('textarea'), '关闭未保存的编辑');
+    if (card('Q3').innerText.includes('暂不保存')) throw Error('错误提交输入');
+    results.push(mode + ' 批量收起、编辑恢复和正文焦点');
+    collapse();
+    if (!live) {
+      await dispatch('普通');
+      await pause(650);
+      if (!action(document, '全部收起').disabled) throw Error('普通高亮错误展开');
+      await dispatch('同文', 3);
+      await waitFor(() => document.body.innerText.includes('无法定位这处高亮'), '无法唯一匹配时的提示');
+      if (!action(document, '全部收起').disabled) throw Error('无法唯一匹配时误展开');
+    }
+    await dispatch('短问题');
+    await leaf.openFile(vault.getFileByPath('另一篇.md'));
+    await waitFor(() => cards().length === 1 && card('Q1'), '切换到另一篇');
+    await pause(650);
+    if (opened('Q1') || card('Q1').classList.contains('hqa-body-located')) throw Error('已切换笔记仍响应旧点击');
+    await leaf.openFile(file);
+    await waitFor(() => card('Q18'), '返回定位示例');
+    results.push(mode + ' 切换笔记取消定位');
+  }
+  await leaf.setViewState(state);
+}
 module.exports = class extends Plugin {
   onload() {
     this.app.workspace.onLayoutReady(() => void this.run());
@@ -113,16 +255,21 @@ module.exports = class extends Plugin {
       await waitFor(() => cards().length === 7 && card('N4') && child(), '重开原笔记');
       results.push('切换和重开');
       const verifyClick = async (selector, words, destination) => {
-        const open = !!action(destination(), '收起卡片');
+        const others = cards().filter(c => c !== destination()).map(c => [c.dataset.cardId, !!action(c, '收起卡片')]);
         const el = await waitFor(() => [...leaf.view.containerEl.querySelectorAll(selector)]
           .find(e => e.textContent.includes(words) && e.getClientRects().length), words + ' 正文高亮');
         document.getSelection().removeAllRanges();
         el.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, button: 0 }));
         await waitFor(() => destination()?.classList.contains('hqa-body-located'), words + ' 应定位到 ' + destination()?.innerText);
-        if (open !== !!action(destination(), '收起卡片')) throw Error('正文定位改变开合');
+        if (!action(destination(), '收起卡片')) throw Error(words + ' 未展开目标卡片');
+        for (const [id, open] of others) {
+          const other = cards().find(c => c.dataset.cardId === id);
+          if (!other || open !== !!action(other, '收起卡片')) throw Error(words + ' 改变其他卡片开合');
+        }
       };
       await verifyClick('.hqa-live-highlight', '首付款', () => card('Q2'));
       await verifyClick('.hqa-live-highlight', '交付节奏', root);
+      action(document, '全部收起').click();
       const state = leaf.getViewState();
       await leaf.setViewState({ ...state, state: { ...state.state, mode: 'preview' } });
       workspace.setActiveLeaf(leaf, { focus: true });
@@ -132,10 +279,10 @@ module.exports = class extends Plugin {
       await verifyClick('mark', '交付节奏', root);
       await leaf.setViewState(state);
       await waitFor(() => leaf.view.editor && cards().length === 7, '回到编辑器');
-      results.push('实时预览和阅读模式均优先定位问答，并保持收起');
+      results.push('实时预览和阅读模式均只展开正文问答，保留其他卡片状态');
       await vault.adapter.write('before-delete.txt', await vault.read(file));
       if (await vault.adapter.exists('live-check.txt')) {
-        action(card('Q2'), '展开卡片').click();
+        action(card('Q2'), '展开卡片')?.click();
         await waitFor(() => card('Q2')?.innerText.includes('首付款到账和尾款到账') &&
           card('Q2').querySelector('.hqa-blue'), '外部写回未在边栏变蓝');
         if (!card('N1')?.innerText.includes('两次到账分别列出') || !child()) throw Error('写回丢失其他卡片');
@@ -172,6 +319,7 @@ module.exports = class extends Plugin {
       if (card('N5').querySelector('mark') || !card('Q3').textContent.includes('交付')) throw Error('引文误绑定到第二处同文');
       action(card('Q3'), '删除问答').click();
       await waitFor(() => !card('Q3') && card('N5'), '删除新问答');
+      await checkBodyNavigation(leaf, workspace, vault, results);
       results.push('删除批注、问答、追问、恢复黄色和定位最早批注，重复标黄及同文保护');
     } catch (e) {
       results.push(String(e.stack || e), cards().map(c => c.innerText.slice(0, 100)), document.body.innerText.slice(-220));

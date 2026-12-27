@@ -95,6 +95,25 @@ test('a double-click or a selection made before the timer ends leaves the sideba
   assert.deepEqual(opened, []);
 });
 
+test('links, modifiers and an existing selection do not start sidebar navigation', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const clicks = bodyClickHandler((error) => { throw error; });
+  const selection = { isCollapsed: true };
+  const target = { ownerDocument: { getSelection: () => selection }, closest: () => null };
+  let opened = 0;
+  const click = (options) => {
+    clicks.enqueue({ target, detail: 1, button: 0, ...options }, async () => { opened++; });
+    selection.isCollapsed = true;
+    t.mock.timers.tick(500);
+    assert.equal(opened, 0);
+  };
+  for (const key of ['shiftKey', 'ctrlKey', 'metaKey', 'altKey']) click({ [key]: true });
+  selection.isCollapsed = false;
+  click({});
+  target.closest = selector => selector.split(', ').includes('a') ? target : null;
+  click({});
+});
+
 test('reading view distinguishes a yellow annotation and a blue question with identical text', () => {
   const source = '==🟡交付==，==🔵交付==。';
   const { entries } = parseNote(source);

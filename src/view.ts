@@ -165,8 +165,16 @@ export class HighlightView extends ItemView {
     const [match] = matches;
     if (!match || !await this.restoreIfFiltered(match, isCurrent)
       || !isCurrent() || this.cards.get(match.card.key) !== match) return false;
+    this.expanded.add(match.card.key);
+    this.updateCollapseCardsButton();
+    await match.update();
+    if (!isCurrent() || this.cards.get(match.card.key) !== match
+      || match.element.hidden || !this.expanded.has(match.card.key)) return false;
     this.locate(match);
-    this.scrollToCard(match);
+    const list = this.cardList!;
+    const bounds = match.element.getBoundingClientRect();
+    const top = list.getBoundingClientRect().top + list.clientTop;
+    list.scrollTop += revealOffset(bounds.top, bounds.bottom, top, top + list.clientHeight);
     return true;
   }
 
